@@ -11,5 +11,14 @@ fn main() {
     let locked = os_keyring::get_secret(k, "kchat", "alice");
     assert(!locked.ok && locked.rc == 2);
     assert(os_keyring::keyring_diagnostic(locked.rc) == "keyring vault is locked");
+    assert(os_keyring::keyring_diagnostic(99) == "secret entry not found or empty key");
+    k.unlocked = true;
+    let e3a = os_keyring::get_secret(k, "", "alice");
+    assert(!e3a.ok && e3a.rc == 3);
+    let e3b = os_keyring::get_secret(k, "kchat", "missing");
+    assert(!e3b.ok && e3b.rc == 3);
+    k.daemon_up = false;
+    let e1 = os_keyring::get_secret(k, "kchat", "alice");
+    assert(!e1.ok && e1.rc == 1);
     print("E2E OK");
 }
