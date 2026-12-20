@@ -1,7 +1,7 @@
 namespace os_keyring;
 
 import std;
-import .internal.core;
+import .internal.os_keyring_core;
 
 struct Keyring {
     daemon_up:   bool   = true,
@@ -26,7 +26,7 @@ fn keyring_diagnostic(rc: i64) -> const u8[:] {
 
 fn put_secret(k: Keyring&, svc: const u8[:], acct: const u8[:], slen: i64) -> bool {
     if !k.daemon_up || !k.unlocked || svc.len == 0 || acct.len == 0 || slen <= 0 || k.count >= 8 { return false; }
-    k.keys[k.count] = core::key_hash(svc, acct);
+    k.keys[k.count] = os_keyring_core::key_hash(svc, acct);
     k.secret_lens[k.count] = slen;
     k.count += 1;
     return true;
@@ -42,7 +42,7 @@ fn get_secret(k: const Keyring&, svc: const u8[:], acct: const u8[:]) -> SecretE
     if svc.len == 0 || acct.len == 0 {
         return SecretEntry { ok: false, rc: 3, secret_len: 0 };
     }
-    let h = core::key_hash(svc, acct);
+    let h = os_keyring_core::key_hash(svc, acct);
     for i in 0..k.count {
         if k.keys[i] == h {
             return SecretEntry { ok: true, rc: 0, secret_len: k.secret_lens[i] };

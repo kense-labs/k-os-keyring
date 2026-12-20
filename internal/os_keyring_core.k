@@ -1,4 +1,4 @@
-namespace core;
+namespace os_keyring_core;
 
 import std;
 
