@@ -17,22 +17,22 @@ struct SecretEntry {
     secret_len: i64  = 0,
 }
 
-fn keyring_diagnostic(rc: i64) -> const u8[:] {
+inline fn keyring_diagnostic(rc: i64) -> const u8[:] {
     if rc == 0 { return "ok"; }
     if rc == 1 { return "desktop keyring service unavailable"; }
     if rc == 2 { return "keyring vault is locked"; }
     return "secret entry not found or empty key";
 }
 
-fn put_secret(k: Keyring&, svc: const u8[:], acct: const u8[:], slen: i64) -> bool {
+inline fn put_secret(k: Keyring&, svc: const u8[:], acct: const u8[:], slen: i64) -> bool {
     if !k.daemon_up || !k.unlocked || svc.len == 0 || acct.len == 0 || slen <= 0 || k.count >= 8 { return false; }
-    k.keys[k.count] = os_keyring_core::key_hash(svc, acct);
-    k.secret_lens[k.count] = slen;
+    k.keys[(k.count) & 7] = os_keyring_core::key_hash(svc, acct);
+    k.secret_lens[(k.count) & 7] = slen;
     k.count += 1;
     return true;
 }
 
-fn get_secret(k: const Keyring&, svc: const u8[:], acct: const u8[:]) -> SecretEntry {
+inline fn get_secret(k: const Keyring&, svc: const u8[:], acct: const u8[:]) -> SecretEntry {
     if !k.daemon_up {
         return SecretEntry { ok: false, rc: 1, secret_len: 0 };
     }
@@ -44,8 +44,8 @@ fn get_secret(k: const Keyring&, svc: const u8[:], acct: const u8[:]) -> SecretE
     }
     let h = os_keyring_core::key_hash(svc, acct);
     for i in 0..k.count {
-        if k.keys[i] == h {
-            return SecretEntry { ok: true, rc: 0, secret_len: k.secret_lens[i] };
+        if k.keys[(i) & 7] == h {
+            return SecretEntry { ok: true, rc: 0, secret_len: k.secret_lens[(i) & 7] };
         }
     }
     return SecretEntry { ok: false, rc: 3, secret_len: 0 };
